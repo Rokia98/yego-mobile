@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavigationContainer, DefaultTheme, type Theme } from '@react-navigation/native';
 import { navigationRef } from './ref';
+import { consommerRetourPaiement } from '../paiementRetour';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { useAuth } from '../auth/AuthContext';
@@ -81,7 +82,15 @@ export default function AppNavigator() {
   const role = session?.role;
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme}>
+    // Retour de paiement reçu avant que la pile voyageur soit montée (démarrage
+    // à froid via `yego://paiement…`) : traité dès qu'elle l'est — sans effet
+    // tant qu'aucun retour n'est en attente.
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navTheme}
+      onReady={consommerRetourPaiement}
+      onStateChange={consommerRetourPaiement}
+    >
       <Stack.Navigator
         screenOptions={{
           headerShown: false,

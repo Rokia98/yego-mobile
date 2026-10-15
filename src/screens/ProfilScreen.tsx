@@ -69,7 +69,7 @@ export default function ProfilScreen() {
           <PressableScale
             onPress={() => navigation.navigate('Notifications')}
             haptique
-            style={styles.cloche}
+            style={[styles.cloche, { top: insets.top }]}
           >
             <Ionicons name="notifications-outline" size={20} color={COLORS.white} />
           </PressableScale>

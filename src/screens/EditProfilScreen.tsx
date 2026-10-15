@@ -178,7 +178,7 @@ export default function EditProfilScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.entete}>
         <BoutonRetour />
         <Text style={styles.titre}>{t.modifierProfil.titre}</Text>

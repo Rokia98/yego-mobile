@@ -54,6 +54,12 @@
         }
       ],
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c0ca89b7-44f1-4964-8eb0-da8c35b27ac0"
+      }
+    },
+    "owner": "crokia04"
   }
 }

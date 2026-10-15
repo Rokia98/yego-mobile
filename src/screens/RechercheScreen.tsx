@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import type { TabScreenProps } from '../navigation/types';
 import { COLORS, RADIUS, SHADOW } from '../theme';
 import TopBar from '../components/TopBar';
@@ -73,7 +73,23 @@ export default function RechercheScreen({ navigation }: Props) {
   }
 
   function ouvrirDate() {
-    setDateTemp(new Date(`${date}T00:00:00`));
+    const actuelle = new Date(`${date}T00:00:00`);
+    // Android n'a pas de calendrier « en ligne » : le composant ouvre toujours
+    // sa propre boîte de dialogue. Dans la feuille, elle s'ouvrait par-dessus,
+    // laissait une feuille vide derrière et imposait un 2e « Valider » — on
+    // ouvre donc directement le dialogue natif, qui valide d'un seul geste.
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: actuelle,
+        mode: 'date',
+        minimumDate: new Date(),
+        onChange: (evenement, d) => {
+          if (evenement.type === 'set' && d) setDate(versYmd(d));
+        },
+      });
+      return;
+    }
+    setDateTemp(actuelle);
     setFeuille('date');
   }
   function ouvrirPassagers() {
@@ -274,7 +290,7 @@ export default function RechercheScreen({ navigation }: Props) {
           <DateTimePicker
             value={dateTemp}
             mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'spinner'}
+            display="inline"
             minimumDate={new Date()}
             accentColor={COLORS.orange}
             themeVariant="light"

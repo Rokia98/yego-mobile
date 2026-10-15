@@ -145,8 +145,11 @@ export default function DemandeDetailScreen({ route }: Props) {
       ) : (
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          keyboardVerticalOffset={8}
+          // Android aussi : l'app est en bord à bord (edge-to-edge, imposé
+          // depuis SDK 54), la fenêtre ne se redimensionne plus d'elle-même
+          // à l'ouverture du clavier — sans ça il masque la zone de saisie.
+          behavior="padding"
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         >
           <FlatList
             ref={listeRef}
