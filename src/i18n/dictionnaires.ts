@@ -120,6 +120,7 @@ export const fr = {
     sieges: (nums: string) => `Sièges ${nums}`,
     reservationEnCours: 'Réservation…',
     continuer: 'Continuer',
+    voirMesTrajets: 'Voir mes trajets à payer',
   },
 
   planBus: {
@@ -518,6 +519,7 @@ export const en: Dictionnaire = {
     sieges: (nums: string) => `Seats ${nums}`,
     reservationEnCours: 'Booking…',
     continuer: 'Continue',
+    voirMesTrajets: 'See my unpaid trips',
   },
 
   planBus: {

@@ -28,6 +28,9 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
   const [selection, setSelection] = useState<string[]>([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
+  // 409 « trop de réservations non payées » (0.30.1) : on propose d'aller les
+  // payer ou les annuler plutôt que de recharger le plan.
+  const [tropDImpayees, setTropDImpayees] = useState(false);
   const [reservationEnCours, setReservationEnCours] = useState(false);
 
   const charger = useCallback(() => {
@@ -56,6 +59,7 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
     if (selection.length !== passagers) return;
     const siegesChoisis = [...selection].sort((a, b) => Number(a) - Number(b));
     setErreur(null);
+    setTropDImpayees(false);
     setReservationEnCours(true);
     try {
       const reservation = await reserver(departId, passagers, siegesChoisis);
@@ -69,9 +73,12 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
     } catch (e) {
       vibrer.erreur();
       const statut = (e as { response?: { status?: number } }).response?.status;
-      setErreur(extraireMessage(e));
-      // Siège pris entre-temps : on rafraîchit le plan et on repart de zéro.
-      if (statut === 409) {
+      const message = extraireMessage(e);
+      setErreur(message);
+      if (statut === 409 && /non pay/i.test(message)) {
+        setTropDImpayees(true);
+      } else if (statut === 409) {
+        // Siège pris entre-temps : on rafraîchit le plan et on repart de zéro.
         setSelection([]);
         charger();
       }
@@ -121,6 +128,14 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
 
       <View style={styles.pied}>
         {erreur && capacite > 0 && <Text style={styles.erreur}>{erreur}</Text>}
+        {tropDImpayees && (
+          <Button
+            titre={t.choixPlaces.voirMesTrajets}
+            variante="fantome"
+            taille="md"
+            onPress={() => navigation.navigate('Main', { screen: 'MesTrajets' })}
+          />
+        )}
         <View style={styles.piedLigne}>
           <View>
             <Text style={styles.piedLabel}>

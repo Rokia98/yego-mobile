@@ -33,7 +33,20 @@ export async function inscription(
 
 // Au lancement de l'app : il n'y a pas d'access token stocké — seulement le
 // refresh. S'il existe, on le convertit en session neuve.
-export async function restaurerSession(): Promise<Session | null> {
+//
+// Un refresh token ne sert qu'une fois (0.30.1, même en parallèle) : deux
+// restaurations simultanées feraient échouer la 2e et videraient la session —
+// on partage donc la même promesse.
+let restaurationEnCours: Promise<Session | null> | null = null;
+
+export function restaurerSession(): Promise<Session | null> {
+  restaurationEnCours ??= restaurer().finally(() => {
+    restaurationEnCours = null;
+  });
+  return restaurationEnCours;
+}
+
+async function restaurer(): Promise<Session | null> {
   const refreshToken = await secure.getRefresh();
   if (!refreshToken) return null;
   try {

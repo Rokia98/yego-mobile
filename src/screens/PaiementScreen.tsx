@@ -1,6 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -71,6 +79,11 @@ export default function PaiementScreen({ route, navigation }: Props) {
   const [pourcentFrais, setPourcentFrais] = useState<number | null>(null);
   const [paiementActuel, setPaiementActuel] = useState<Paiement | null>(null);
   const signal = useRef({ annule: false });
+  const defilement = useRef<ScrollView>(null);
+  const insets = useSafeAreaInsets();
+  // Hauteur de l'en-tête natif (barre de statut comprise) : le clavier se mesure
+  // depuis le bas de l'écran, pas depuis le haut de cet écran.
+  const decalageClavier = insets.top + (Platform.OS === 'ios' ? 44 : 56);
 
   useEffect(() => {
     const courant = signal.current;
@@ -316,179 +329,190 @@ export default function PaiementScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.contenu} showsVerticalScrollIndicator={false}>
-        <Card style={styles.recap} ombre>
-          <Text style={styles.recapLabel}>{t.paiement.montantAPayer}</Text>
-          {frais > 0 && (
-            <View style={styles.recapDetail}>
-              <View style={styles.recapLigne}>
-                <Text style={styles.recapLigneLabel}>{t.paiement.billets}</Text>
-                <Text style={styles.recapLigneValeur}>{formatPrix(billets, locale)}</Text>
-              </View>
-              <View style={styles.recapLigne}>
-                <Text style={styles.recapLigneLabel}>
-                  {t.paiement.fraisService(pourcentFrais ?? 0)}
-                </Text>
-                <Text style={styles.recapLigneValeur}>{formatPrix(frais, locale)}</Text>
-              </View>
-            </View>
-          )}
-          <Text style={styles.recapMontant}>{formatPrix(totalAPayer, locale)}</Text>
-          <View style={styles.recapMeta}>
-            <View style={styles.recapChip}>
-              <Ionicons name="person-outline" size={13} color={COLORS.gray} />
-              <Text style={styles.recapChipTexte}>{t.commun.nPlaces(nombrePlaces)}</Text>
-            </View>
-            {sieges && sieges.length > 0 && (
-              <View style={styles.recapChip}>
-                <Ionicons name="bus-outline" size={13} color={COLORS.gray} />
-                <Text style={styles.recapChipTexte}>
-                  {t.commun.nSieges(sieges.length)} {sieges.join(', ')}
-                </Text>
-              </View>
-            )}
-            <View style={styles.recapChip}>
-              <Ionicons name="pricetag-outline" size={13} color={COLORS.gray} />
-              <Text style={styles.recapChipTexte}>{t.paiement.ref(reservationId)}</Text>
-            </View>
-          </View>
-        </Card>
-
-        {etat === 'chargement' ? (
-          <ActivityIndicator color={COLORS.orange} style={{ marginTop: 40 }} />
-        ) : etat === 'attente' ? (
-          <FadeIn style={styles.attente}>
-            <ActivityIndicator color={COLORS.orange} size="large" />
-            <Text style={styles.attenteTexte}>
-              {modeAttente === 'ussd'
-                ? t.paiement.attenteUssd(telephonePayeurAffiche)
-                : modeAttente === 'redirection'
-                  ? t.paiement.attenteRedirection
-                  : t.paiement.validezSurTelephone}
-            </Text>
-
-            {modeAttente === 'redirection' && urlOperateur && (
-              <Button
-                titre={t.paiement.ouvrirLaPage}
-                variante="secondaire"
-                pleineLargeur={false}
-                onPress={() => ouvrirPageOperateur(urlOperateur)}
-              />
-            )}
-
-            {modeAttente === 'simulation' ? (
-              <Button
-                titre={t.paiement.jaiDejaPaye}
-                variante="secondaire"
-                pleineLargeur={false}
-                onPress={suivrePaiement}
-              />
-            ) : (
-              <Button
-                titre={verificationManuelle ? t.paiement.verificationEnCours : t.paiement.verifierMaintenant}
-                variante="secondaire"
-                pleineLargeur={false}
-                chargement={verificationManuelle}
-                onPress={verifierMaintenant}
-              />
-            )}
-
-            {__DEV__ && modeAttente === 'simulation' && (
-              <View style={styles.devBloc}>
-                <Text style={styles.devLabel}>{t.paiement.simulationDev}</Text>
-                <View style={styles.devBoutons}>
-                  <Button
-                    titre={t.paiement.paiementReussi}
-                    taille="md"
-                    chargement={simulation}
-                    onPress={() => simuler('succes')}
-                    style={styles.devBouton}
-                  />
-                  <Button
-                    titre={t.paiement.echec}
-                    taille="md"
-                    variante="secondaire"
-                    onPress={() => simuler('echec')}
-                    style={styles.devBouton}
-                  />
+      {/* Android aussi : en bord à bord, la fenêtre ne se redimensionne plus
+          à l'ouverture du clavier — sans ça il masque le numéro qui paie. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={decalageClavier}>
+        <ScrollView
+          ref={defilement}
+          contentContainerStyle={styles.contenu}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Card style={styles.recap} ombre>
+            <Text style={styles.recapLabel}>{t.paiement.montantAPayer}</Text>
+            {frais > 0 && (
+              <View style={styles.recapDetail}>
+                <View style={styles.recapLigne}>
+                  <Text style={styles.recapLigneLabel}>{t.paiement.billets}</Text>
+                  <Text style={styles.recapLigneValeur}>{formatPrix(billets, locale)}</Text>
+                </View>
+                <View style={styles.recapLigne}>
+                  <Text style={styles.recapLigneLabel}>
+                    {t.paiement.fraisService(pourcentFrais ?? 0)}
+                  </Text>
+                  <Text style={styles.recapLigneValeur}>{formatPrix(frais, locale)}</Text>
                 </View>
               </View>
             )}
-          </FadeIn>
-        ) : (
-          <>
-            <Text style={styles.titre}>{t.paiement.moyenDePaiement}</Text>
-            <Card style={styles.liste}>
-              {MOYENS.map((m, i) => {
-                const actif = moyen === m.id;
-                return (
-                  <PressableScale
-                    key={m.id}
-                    onPress={() => {
-                      vibrer.selection();
-                      setMoyen(m.id);
-                    }}
-                    echelle={0.99}
-                    style={[
-                      styles.moyen,
-                      i > 0 && styles.moyenBordure,
-                      actif && styles.moyenSelectionne,
-                    ]}
-                  >
-                    <View style={styles.logoTuile}>
-                      <LogoPaiement moyen={m.id} taille={34} />
-                    </View>
-                    <View style={styles.moyenCorps}>
-                      <Text style={styles.moyenNom}>{m.nom}</Text>
-                      <Text style={styles.moyenDetail}>{m.detail}</Text>
-                    </View>
-                    <View style={[styles.radio, actif && styles.radioPlein]}>
-                      {actif && <Ionicons name="checkmark" size={14} color={COLORS.white} />}
-                    </View>
-                  </PressableScale>
-                );
-              })}
-            </Card>
-
-            {moyen && (
-              <Field
-                label={t.paiement.numeroQuiPaie}
-                icone="call-outline"
-                avant={<Text style={styles.indicatif}>{INDICATIF_TELEPHONE}</Text>}
-                value={formatTelephone(telephonePayeur)}
-                onChangeText={(txt) => setTelephonePayeur(chiffresTelephone(txt))}
-                keyboardType="number-pad"
-                maxLength={14}
-                style={styles.champTelephone}
-              />
-            )}
-
-            {erreur && (
-              <View style={styles.erreurBloc}>
-                <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
-                <Text style={styles.erreur}>{erreur}</Text>
+            <Text style={styles.recapMontant}>{formatPrix(totalAPayer, locale)}</Text>
+            <View style={styles.recapMeta}>
+              <View style={styles.recapChip}>
+                <Ionicons name="person-outline" size={13} color={COLORS.gray} />
+                <Text style={styles.recapChipTexte}>{t.commun.nPlaces(nombrePlaces)}</Text>
               </View>
-            )}
-          </>
-        )}
-      </ScrollView>
+              {sieges && sieges.length > 0 && (
+                <View style={styles.recapChip}>
+                  <Ionicons name="bus-outline" size={13} color={COLORS.gray} />
+                  <Text style={styles.recapChipTexte}>
+                    {t.commun.nSieges(sieges.length)} {sieges.join(', ')}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.recapChip}>
+                <Ionicons name="pricetag-outline" size={13} color={COLORS.gray} />
+                <Text style={styles.recapChipTexte}>{t.paiement.ref(reservationId)}</Text>
+              </View>
+            </View>
+          </Card>
 
-      {etat === 'choix' && (
-        <View style={styles.pied}>
-          <Button
-            titre={t.paiement.payer(formatPrix(totalAPayer, locale))}
-            icone="lock-closed"
-            onPress={payer}
-            desactive={!moyen}
-          />
-        </View>
-      )}
+          {etat === 'chargement' ? (
+            <ActivityIndicator color={COLORS.orange} style={{ marginTop: 40 }} />
+          ) : etat === 'attente' ? (
+            <FadeIn style={styles.attente}>
+              <ActivityIndicator color={COLORS.orange} size="large" />
+              <Text style={styles.attenteTexte}>
+                {modeAttente === 'ussd'
+                  ? t.paiement.attenteUssd(telephonePayeurAffiche)
+                  : modeAttente === 'redirection'
+                    ? t.paiement.attenteRedirection
+                    : t.paiement.validezSurTelephone}
+              </Text>
+
+              {modeAttente === 'redirection' && urlOperateur && (
+                <Button
+                  titre={t.paiement.ouvrirLaPage}
+                  variante="secondaire"
+                  pleineLargeur={false}
+                  onPress={() => ouvrirPageOperateur(urlOperateur)}
+                />
+              )}
+
+              {modeAttente === 'simulation' ? (
+                <Button
+                  titre={t.paiement.jaiDejaPaye}
+                  variante="secondaire"
+                  pleineLargeur={false}
+                  onPress={suivrePaiement}
+                />
+              ) : (
+                <Button
+                  titre={verificationManuelle ? t.paiement.verificationEnCours : t.paiement.verifierMaintenant}
+                  variante="secondaire"
+                  pleineLargeur={false}
+                  chargement={verificationManuelle}
+                  onPress={verifierMaintenant}
+                />
+              )}
+
+              {__DEV__ && modeAttente === 'simulation' && (
+                <View style={styles.devBloc}>
+                  <Text style={styles.devLabel}>{t.paiement.simulationDev}</Text>
+                  <View style={styles.devBoutons}>
+                    <Button
+                      titre={t.paiement.paiementReussi}
+                      taille="md"
+                      chargement={simulation}
+                      onPress={() => simuler('succes')}
+                      style={styles.devBouton}
+                    />
+                    <Button
+                      titre={t.paiement.echec}
+                      taille="md"
+                      variante="secondaire"
+                      onPress={() => simuler('echec')}
+                      style={styles.devBouton}
+                    />
+                  </View>
+                </View>
+              )}
+            </FadeIn>
+          ) : (
+            <>
+              <Text style={styles.titre}>{t.paiement.moyenDePaiement}</Text>
+              <Card style={styles.liste}>
+                {MOYENS.map((m, i) => {
+                  const actif = moyen === m.id;
+                  return (
+                    <PressableScale
+                      key={m.id}
+                      onPress={() => {
+                        vibrer.selection();
+                        setMoyen(m.id);
+                      }}
+                      echelle={0.99}
+                      style={[
+                        styles.moyen,
+                        i > 0 && styles.moyenBordure,
+                        actif && styles.moyenSelectionne,
+                      ]}
+                    >
+                      <View style={styles.logoTuile}>
+                        <LogoPaiement moyen={m.id} taille={34} />
+                      </View>
+                      <View style={styles.moyenCorps}>
+                        <Text style={styles.moyenNom}>{m.nom}</Text>
+                        <Text style={styles.moyenDetail}>{m.detail}</Text>
+                      </View>
+                      <View style={[styles.radio, actif && styles.radioPlein]}>
+                        {actif && <Ionicons name="checkmark" size={14} color={COLORS.white} />}
+                      </View>
+                    </PressableScale>
+                  );
+                })}
+              </Card>
+
+              {moyen && (
+                <Field
+                  label={t.paiement.numeroQuiPaie}
+                  icone="call-outline"
+                  avant={<Text style={styles.indicatif}>{INDICATIF_TELEPHONE}</Text>}
+                  value={formatTelephone(telephonePayeur)}
+                  onChangeText={(txt) => setTelephonePayeur(chiffresTelephone(txt))}
+                  keyboardType="number-pad"
+                  maxLength={14}
+                  onFocus={() => setTimeout(() => defilement.current?.scrollToEnd({ animated: true }), 250)}
+                  style={styles.champTelephone}
+                />
+              )}
+
+              {erreur && (
+                <View style={styles.erreurBloc}>
+                  <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
+                  <Text style={styles.erreur}>{erreur}</Text>
+                </View>
+              )}
+            </>
+          )}
+        </ScrollView>
+
+        {etat === 'choix' && (
+          <View style={styles.pied}>
+            <Button
+              titre={t.paiement.payer(formatPrix(totalAPayer, locale))}
+              icone="lock-closed"
+              onPress={payer}
+              desactive={!moyen}
+            />
+          </View>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  flex: { flex: 1 },
   contenu: { padding: SPACING.xl, paddingBottom: SPACING.xl },
 
   recap: { alignItems: 'center', marginBottom: 24, padding: 22 },

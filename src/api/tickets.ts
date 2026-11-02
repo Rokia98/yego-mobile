@@ -53,7 +53,11 @@ export async function garantirTickets(
   let tentatives = nombrePlaces + 2;
   while (tickets.length < nombrePlaces && tentatives-- > 0) {
     const avant = tickets.length;
-    await genererTicket(reservationId);
+    // 400 « déjà N ticket(s) » (0.30.1) : un autre écran vient de les créer
+    // en parallèle — on relit simplement la liste.
+    await genererTicket(reservationId).catch((e) => {
+      if ((e as { response?: { status?: number } }).response?.status !== 400) throw e;
+    });
     tickets = await ticketsDeLaReservation(reservationId);
     if (tickets.length === avant) break;
   }
