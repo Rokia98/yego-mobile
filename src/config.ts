@@ -24,10 +24,11 @@ function hoteDev(): string {
     : `http://localhost:${PORT_API_DEV}`;
 }
 
-// API déployée (Render) — remplace l'ancien tunnel ngrok. Sert de secours en
-// dev (voir EXPO_PUBLIC_API_URL dans .env.example) et de valeur de prod tant
-// qu'aucun domaine propre n'est en place.
-const API_URL_PROD = 'https://yego-api.onrender.com/api/v1';
+// API de production (VPS + Nginx + HTTPS, depuis 0.30.2). Pas encore de nom de
+// domaine, d'où l'hôte sslip.io : c'est la seule ligne à changer le jour où le
+// domaine est acheté. Les builds EAS n'embarquent pas le .env local, donc c'est
+// cette valeur qui part en production (EXPO_PUBLIC_API_URL la remplace sinon).
+const API_URL_PROD = 'https://api.13-140-219-80.sslip.io/api/v1';
 
 // Priorité : variable d'environnement explicite > détection auto en dev > prod.
 const depuisEnv = process.env.EXPO_PUBLIC_API_URL;
