@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.compagny.yego",
+      "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"],
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -53,7 +54,16 @@
           "cameraPermission": "Yègo utilise la caméra pour scanner les billets et prendre une photo de profil."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yègo utilise la position du téléphone pour partager celle du car avec les voyageurs pendant le trajet, du démarrage jusqu'à l'arrivée.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
+      ]
     ],
     "extra": {
       "eas": {

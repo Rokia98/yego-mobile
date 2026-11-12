@@ -1,9 +1,10 @@
-// Fond de carte du suivi GPS.
+// Fond de carte du suivi GPS (carte Leaflet, voir src/components/CarteVehicule.tsx).
 //
-// Pour l'instant : tuiles raster MapTiler (clé cliente `EXPO_PUBLIC_MAPTILER_KEY`,
-// voir .env). Une bascule vers Google Maps est prévue ensuite — elle se limitera
-// au composant `src/components/CarteVehicule.tsx` (retirer la couche `UrlTile` et
-// repasser `mapType` à 'standard').
+// Tuiles raster MapTiler si la clé cliente `EXPO_PUBLIC_MAPTILER_KEY` est fournie
+// (voir .env — pour les builds EAS, la déclarer dans les variables d'environnement
+// EAS, le .env local n'y est pas envoyé). Sans clé : tuiles OpenStreetMap
+// standard, à n'utiliser qu'en dépannage (leur politique d'usage interdit un
+// trafic d'application important).
 
 export const MAPTILER_KEY = process.env.EXPO_PUBLIC_MAPTILER_KEY ?? '';
 
@@ -12,10 +13,15 @@ const STYLE_CARTE = 'streets-v2';
 
 export const carteConfiguree = MAPTILER_KEY.length > 0;
 
-// URL de tuiles au format XYZ attendu par react-native-maps <UrlTile>.
-// Endpoint raster MapTiler = tuiles 512 px → <UrlTile tileSize={512}>.
-export const urlTuiles = `https://api.maptiler.com/maps/${STYLE_CARTE}/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`;
-export const TAILLE_TUILE = 512;
-
-// Attribution obligatoire (conditions MapTiler / OpenStreetMap).
-export const attributionCarte = '© MapTiler © OpenStreetMap';
+export const fondDeCarte = carteConfiguree
+  ? {
+      // Endpoint raster MapTiler = tuiles 512 px (→ tileSize 512, zoomOffset -1 dans Leaflet).
+      url: `https://api.maptiler.com/maps/${STYLE_CARTE}/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`,
+      tailleTuile: 512,
+      attribution: '© MapTiler © OpenStreetMap',
+    }
+  : {
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      tailleTuile: 256,
+      attribution: '© OpenStreetMap',
+    };

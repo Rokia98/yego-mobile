@@ -10,6 +10,9 @@ import { LangueProvider } from './src/i18n';
 import AppNavigator from './src/navigation/AppNavigator';
 import BrandSplash from './src/components/BrandSplash';
 import { installerEcouteurRetourPaiement } from './src/paiementRetour';
+// Définit la tâche GPS du mode Conduite dès le chargement du bundle (Android
+// peut relancer l'app en arrière-plan uniquement pour l'exécuter).
+import './src/conduite/conduite';
 import { DUREE } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});

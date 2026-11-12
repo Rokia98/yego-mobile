@@ -5,11 +5,13 @@ import { COLORS } from '../theme';
 import { useLangue } from '../i18n';
 import AgentValiderNavigator from './AgentValiderNavigator';
 import HistoriqueScansScreen from '../screens/agent/HistoriqueScansScreen';
+import ConduiteScreen from '../screens/agent/ConduiteScreen';
 import ProfilScreen from '../screens/ProfilScreen';
 
 export type AgentTabParamList = {
   Valider: undefined;
   Historique: undefined;
+  Conduite: undefined;
   Profil: undefined;
 };
 
@@ -46,6 +48,16 @@ export default function AgentNavigator() {
           title: t.tabs.historique,
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="history" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Conduite"
+        component={ConduiteScreen}
+        options={{
+          title: t.tabs.conduite,
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="steering" size={size} color={color} />
           ),
         }}
       />

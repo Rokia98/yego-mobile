@@ -126,6 +126,7 @@ export default function SuiviScreen({ route }: Props) {
         cap={suivi?.derniere?.cap ?? null}
         fraiche={suivi?.derniere?.fraiche ?? true}
         destination={destination}
+        nomDestination={suivi?.destination?.ville ?? null}
         trace={trace.map(versCoord)}
         paddingBas={260}
       />
