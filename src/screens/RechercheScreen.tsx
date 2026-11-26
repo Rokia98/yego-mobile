@@ -269,12 +269,12 @@ export default function RechercheScreen({ navigation }: Props) {
                 <Ionicons name="pencil-outline" size={16} color={COLORS.orange} />
                 <Text style={styles.villeLigneTexte}>{t.recherche.utiliser(filtre.trim())}</Text>
               </PressableScale>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             !villeSaisieLibre ? (
               <Text style={styles.villeVide}>{t.recherche.aucuneVilleTrouvee}</Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <PressableScale style={styles.villeLigne} onPress={() => choisirVille(item.nom)}>

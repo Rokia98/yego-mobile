@@ -23,6 +23,7 @@ import {
 import { vibrer } from '../haptics';
 import { useLangue } from '../i18n';
 import type { DepartResultat } from '../api/types';
+import { compagnieNonDigitale } from '../retrait';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Reservation'>;
 
@@ -117,6 +118,7 @@ export default function ReservationScreen({ route, navigation }: Props) {
       route: `${choisi.trajet.villeDepart.nom} → ${choisi.trajet.villeArrivee.nom}`,
       dateDepart: choisi.dateDepart,
       heureDepart: choisi.trajet.heureDepart,
+      sansSiege: compagnieNonDigitale(choisi.trajet.compagnie),
     });
   }
 
@@ -251,6 +253,12 @@ export default function ReservationScreen({ route, navigation }: Props) {
                       </Text>
                     )}
                   </View>
+                  {compagnieNonDigitale(item.trajet.compagnie) && (
+                    <View style={styles.guichet}>
+                      <Ionicons name="storefront-outline" size={12} color={COLORS.gray} />
+                      <Text style={styles.guichetTexte}>{t.retrait.billetEnGare}</Text>
+                    </View>
+                  )}
                 </PressableScale>
               </FadeIn>
             );
@@ -276,6 +284,8 @@ export default function ReservationScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  guichet: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 10 },
+  guichetTexte: { fontSize: 11, color: COLORS.gray, fontWeight: '600' },
   container: { flex: 1, backgroundColor: COLORS.background },
 
   bande: {

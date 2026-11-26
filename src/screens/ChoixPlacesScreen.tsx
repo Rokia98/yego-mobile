@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import type { StackScreenProps } from '../navigation/types';
-import { COLORS, RADIUS } from '../theme';
+import { COLORS } from '../theme';
 import Card from '../components/Card';
 import Button from '../components/Button';
 import FadeIn from '../components/FadeIn';
@@ -20,13 +21,13 @@ const INSET = 40; // padding horizontal de l'écran (20 + 20)
 
 export default function ChoixPlacesScreen({ route, navigation }: Props) {
   const { t, locale } = useLangue();
-  const { departId, passagers, prixUnitaire, compagnie, route: trajet, dateDepart, heureDepart } =
+  const { departId, passagers, prixUnitaire, compagnie, route: trajet, dateDepart, heureDepart, sansSiege } =
     route.params;
 
   const [capacite, setCapacite] = useState(0);
   const [occupes, setOccupes] = useState<string[]>([]);
   const [selection, setSelection] = useState<string[]>([]);
-  const [chargement, setChargement] = useState(true);
+  const [chargement, setChargement] = useState(!sansSiege);
   const [erreur, setErreur] = useState<string | null>(null);
   // 409 « trop de réservations non payées » (0.30.1) : on propose d'aller les
   // payer ou les annuler plutôt que de recharger le plan.
@@ -34,6 +35,8 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
   const [reservationEnCours, setReservationEnCours] = useState(false);
 
   const charger = useCallback(() => {
+    // GET /departs/:id/sieges répond 400 pour ces départs : rien à charger.
+    if (sansSiege) return;
     setChargement(true);
     setErreur(null);
     siegesDepart(departId)
@@ -43,7 +46,7 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
       })
       .catch((e) => setErreur(extraireMessage(e)))
       .finally(() => setChargement(false));
-  }, [departId]);
+  }, [departId, sansSiege]);
 
   useEffect(charger, [charger]);
 
@@ -56,19 +59,19 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
   }
 
   async function continuer() {
-    if (selection.length !== passagers) return;
-    const siegesChoisis = [...selection].sort((a, b) => Number(a) - Number(b));
+    if (!sansSiege && selection.length !== passagers) return;
+    const siegesChoisis = sansSiege ? [] : [...selection].sort((a, b) => Number(a) - Number(b));
     setErreur(null);
     setTropDImpayees(false);
     setReservationEnCours(true);
     try {
-      const reservation = await reserver(departId, passagers, siegesChoisis);
+      const reservation = await reserver(departId, passagers, sansSiege ? undefined : siegesChoisis);
       vibrer.succes();
       navigation.replace('Paiement', {
         reservationId: reservation.id,
         nombrePlaces: reservation.nombrePlaces,
         montantEstime: prixUnitaire * passagers,
-        sieges: reservation.sieges?.length ? reservation.sieges : siegesChoisis,
+        sieges: reservation.sieges?.length ? reservation.sieges : sansSiege ? undefined : siegesChoisis,
       });
     } catch (e) {
       vibrer.erreur();
@@ -77,7 +80,7 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
       setErreur(message);
       if (statut === 409 && /non pay/i.test(message)) {
         setTropDImpayees(true);
-      } else if (statut === 409) {
+      } else if (statut === 409 && !sansSiege) {
         // Siège pris entre-temps : on rafraîchit le plan et on repart de zéro.
         setSelection([]);
         charger();
@@ -87,7 +90,7 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
     }
   }
 
-  const complet = selection.length === passagers;
+  const complet = sansSiege || selection.length === passagers;
   const siegesTries = [...selection].sort((a, b) => Number(a) - Number(b));
 
   return (
@@ -100,11 +103,25 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
           </Text>
         </Card>
 
-        <Text style={styles.consigne}>
-          {passagers === 1 ? t.choixPlaces.choisirPlace : t.choixPlaces.choisirPlaces(passagers)}
-        </Text>
+        {sansSiege ? (
+          <FadeIn>
+            <Card style={styles.guichet}>
+              <View style={styles.guichetIcone}>
+                <Ionicons name="storefront-outline" size={22} color={COLORS.orange} />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={styles.guichetTitre}>{t.retrait.sansSiegeTitre}</Text>
+                <Text style={styles.guichetTexte}>{t.retrait.sansSiegeTexte(passagers)}</Text>
+              </View>
+            </Card>
+          </FadeIn>
+        ) : (
+          <Text style={styles.consigne}>
+            {passagers === 1 ? t.choixPlaces.choisirPlace : t.choixPlaces.choisirPlaces(passagers)}
+          </Text>
+        )}
 
-        {chargement ? (
+        {sansSiege ? null : chargement ? (
           <ActivityIndicator color={COLORS.orange} style={{ marginTop: 40 }} />
         ) : erreur && capacite === 0 ? (
           <FadeIn style={styles.videBloc}>
@@ -127,7 +144,7 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View style={styles.pied}>
-        {erreur && capacite > 0 && <Text style={styles.erreur}>{erreur}</Text>}
+        {erreur && (capacite > 0 || sansSiege) && <Text style={styles.erreur}>{erreur}</Text>}
         {tropDImpayees && (
           <Button
             titre={t.choixPlaces.voirMesTrajets}
@@ -139,10 +156,14 @@ export default function ChoixPlacesScreen({ route, navigation }: Props) {
         <View style={styles.piedLigne}>
           <View>
             <Text style={styles.piedLabel}>
-              {selection.length} / {t.commun.nPlaces(passagers)}
+              {sansSiege ? t.commun.nPlaces(passagers) : `${selection.length} / ${t.commun.nPlaces(passagers)}`}
             </Text>
             <Text style={styles.piedSieges} numberOfLines={1}>
-              {complet ? t.choixPlaces.sieges(siegesTries.join(', ')) : t.choixPlaces.touchezSiegeLibre}
+              {sansSiege
+                ? t.retrait.billetEnGare
+                : complet
+                  ? t.choixPlaces.sieges(siegesTries.join(', '))
+                  : t.choixPlaces.touchezSiegeLibre}
             </Text>
           </View>
           <Text style={styles.piedPrix}>{formatPrix(prixUnitaire * passagers, locale)}</Text>
@@ -164,6 +185,17 @@ const styles = StyleSheet.create({
   recap: { padding: 16, marginBottom: 18 },
   route: { fontSize: 18, fontWeight: '800', color: COLORS.dark },
   meta: { fontSize: 13, color: COLORS.gray, marginTop: 3 },
+  guichet: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 16 },
+  guichetIcone: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.orangeWash,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guichetTitre: { fontSize: 15, fontWeight: '800', color: COLORS.dark },
+  guichetTexte: { fontSize: 13, color: COLORS.gray, lineHeight: 19 },
   consigne: { fontSize: 15, fontWeight: '700', color: COLORS.dark, marginBottom: 14 },
   videBloc: { marginTop: 30, alignItems: 'center', gap: 16 },
   vide: { textAlign: 'center', color: COLORS.gray, paddingHorizontal: 10 },

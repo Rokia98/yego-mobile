@@ -39,6 +39,8 @@ export type RootStackParamList = {
     route: string;
     dateDepart: string;
     heureDepart: string;
+    /** compagnie non digitalisée : pas de plan de bus, code de retrait après paiement */
+    sansSiege?: boolean;
   };
   Paiement: { reservationId: number; nombrePlaces: number; montantEstime: number; sieges?: string[] };
   Ticket: { reservationId: number; nombrePlaces: number };

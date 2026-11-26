@@ -3,7 +3,7 @@ import { View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl } f
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { StackScreenProps } from '../navigation/types';
-import { COLORS, RADIUS } from '../theme';
+import { COLORS } from '../theme';
 import Card from '../components/Card';
 import FadeIn from '../components/FadeIn';
 import PressableScale from '../components/PressableScale';

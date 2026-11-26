@@ -18,3 +18,10 @@ export function modifierProfil(
 ): Promise<Utilisateur> {
   return api.patch<Utilisateur>(`/utilisateurs/${id}`, champs).then((r) => r.data);
 }
+
+// Suppression définitive du compte par son titulaire (exigée par l'App Store et
+// Google Play). Les réservations passées restent côté serveur, détachées du
+// compte, pour la comptabilité des compagnies.
+export function supprimerCompte(id: number): Promise<void> {
+  return api.delete(`/utilisateurs/${id}`).then(() => undefined);
+}

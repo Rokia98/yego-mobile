@@ -18,7 +18,7 @@ import { navigationRef } from './navigation/ref';
 // la navigation voyageur soit montée, voir `consommerRetourPaiement`.
 let retourEnAttente: number | null = null;
 
-function traiterUrl(url: string | null): void {
+function traiterUrl(url: string | null | undefined): void {
   if (!url) return;
   // `url` peut venir de n'importe où (une autre appli, un lien SMS/QR code) —
   // jamais fiable. `decodeURIComponent` lève sur un `%` mal formé : tout le

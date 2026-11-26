@@ -24,7 +24,13 @@ export interface CompagnieBref {
   id: number;
   nom: string;
   logoUrl?: string | null; // URL absolue d'un logo, sinon monogramme
+  // « non_digital » : la compagnie remet un billet papier en gare contre un
+  // code de retrait — pas de choix de siège ni de QR dans l'app. Absent sur
+  // une API qui ne connaît pas ce mode → traité comme « digital ».
+  modeIntegration?: ModeIntegration;
 }
+
+export type ModeIntegration = 'digital' | 'non_digital';
 
 // Le trajet est renvoyé complet par /departs/recherche et /reservations/:id,
 // mais les listes (/reservations, /tickets) n'en donnent que les IDs de villes.
@@ -46,6 +52,7 @@ export interface DepartResultat {
   dateDepart: string;
   placesDisponibles: number;
   statut: DepartStatut;
+  quotaEnLigne?: number | null; // places vendues sur Yègo (compagnies non digitalisées)
   trajet: Trajet & {
     villeDepart: Ville;
     villeArrivee: Ville;
@@ -101,6 +108,10 @@ export interface Reservation {
   depart?: { id: number; dateDepart: string; statut?: DepartStatut; trajet: Trajet };
   paiement?: Paiement | null;
   tickets?: Ticket[];
+  // Compagnie non digitalisée : code à présenter au guichet pour retirer le
+  // billet papier. null tant que le paiement n'est pas « payé ».
+  codeRetrait?: string | null;
+  retireLe?: string | null; // billet papier remis en gare
 }
 
 export interface Paiement {

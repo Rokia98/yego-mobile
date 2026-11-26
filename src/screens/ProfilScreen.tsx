@@ -18,6 +18,8 @@ import { formatTelephoneAffichage } from '../telephone';
 import { preferences } from '../storage';
 import { compteursSupport } from '../api/support';
 import type { Role } from '../api/types';
+import { supprimerCompte } from '../api/utilisateurs';
+import { extraireMessage } from '../api/erreurs';
 
 function moisAnnee(iso: string | undefined, locale: string): string {
   if (!iso) return '—';
@@ -54,6 +56,30 @@ export default function ProfilScreen() {
   }, [estAgent]);
   const version = Constants.expoConfig?.version ?? '0.1.0';
   const photoUri = profil?.photoUrl ?? photoLocale ?? null;
+
+  const [suppression, setSuppression] = useState(false);
+
+  function confirmerSuppression() {
+    const id = session?.utilisateurId;
+    if (!id) return;
+    Alert.alert(t.profil.supprimerCompteTitre, t.profil.supprimerCompteTexte, [
+      { text: t.commun.annuler, style: 'cancel' },
+      {
+        text: t.profil.supprimerDefinitivement,
+        style: 'destructive',
+        onPress: async () => {
+          setSuppression(true);
+          try {
+            await supprimerCompte(id);
+            await deconnexion();
+          } catch (e) {
+            setSuppression(false);
+            Alert.alert(t.profil.supprimerCompteTitre, extraireMessage(e));
+          }
+        },
+      },
+    ]);
+  }
 
   function confirmerDeconnexion() {
     Alert.alert(t.profil.deconnexionTitre, t.profil.deconnexionTexte, [
@@ -189,6 +215,17 @@ export default function ProfilScreen() {
               onPress={confirmerDeconnexion}
               style={styles.deconnexion}
             />
+            {!estAgent && (
+              <Button
+                titre={suppression ? t.profil.suppressionEnCours : t.profil.supprimerCompte}
+                icone="trash-outline"
+                variante="fantome"
+                taille="md"
+                chargement={suppression}
+                onPress={confirmerSuppression}
+                style={styles.suppression}
+              />
+            )}
             <Text style={styles.version}>{t.profil.version(version)}</Text>
           </FadeIn>
         </View>
@@ -360,5 +397,6 @@ const styles = StyleSheet.create({
   langueCard: { padding: 4 },
 
   deconnexion: { marginTop: 24 },
+  suppression: { marginTop: 8 },
   version: { textAlign: 'center', color: COLORS.grayClair, fontSize: 12, marginTop: 16 },
 });

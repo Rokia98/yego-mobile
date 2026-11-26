@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { COLORS, RADIUS } from '../theme';
+import { COLORS } from '../theme';
 import type { CompagnieBref } from '../api/types';
 
 // Couleurs de repli pour le monogramme (fond plein, texte blanc lisible).

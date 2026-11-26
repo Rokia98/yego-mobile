@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Animated, FlatList } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Animated, FlatList, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,10 +10,12 @@ import { PinIcon } from '../components/Logo';
 import Button from '../components/Button';
 import FadeIn from '../components/FadeIn';
 import LogoCompagnie from '../components/LogoCompagnie';
+import CodeRetrait from '../components/CodeRetrait';
+import { reservationAuGuichet } from '../retrait';
 import { reservation as chargerReservation } from '../api/reservations';
 import { garantirTickets } from '../api/tickets';
 import { extraireMessage } from '../api/erreurs';
-import { formatDate, formatHeure, formatPrix, montant } from '../format';
+import { formatDate, formatDateCourt, formatHeure, formatPrix, montant } from '../format';
 import { useLangue } from '../i18n';
 import { vibrer } from '../haptics';
 import { telechargerBillet } from '../tickets/billetPdf';
@@ -50,14 +52,36 @@ export default function TicketScreen({ route, navigation }: Props) {
   const [telechargement, setTelechargement] = useState(false);
   const qrRefs = useRef<Record<number, { toDataURL: (cb: (data: string) => void) => void } | null>>({});
 
+  const [codeEnAttente, setCodeEnAttente] = useState(false);
+  const [essai, setEssai] = useState(0);
+
   useEffect(() => {
     let vivant = true;
     (async () => {
       try {
-        const [resa, tks] = await Promise.all([
-          chargerReservation(reservationId),
-          garantirTickets(reservationId, nombrePlaces),
-        ]);
+        const resa = await chargerReservation(reservationId);
+        if (!vivant) return;
+        // Compagnie non digitalisée : billet papier au guichet contre un code
+        // de retrait. Surtout pas de POST /tickets (pas de QR à exposer).
+        if (reservationAuGuichet(resa)) {
+          setReservation(resa);
+          if (resa.codeRetrait == null && resa.paiement?.statut === 'paye') {
+            // Payé mais code en cours de génération (cas rare) : on relit.
+            setCodeEnAttente(true);
+            let suivante = resa;
+            for (let i = 0; i < 6 && suivante.codeRetrait == null; i++) {
+              await new Promise((r) => setTimeout(r, 3000));
+              if (!vivant) return;
+              suivante = await chargerReservation(reservationId);
+            }
+            if (!vivant) return;
+            setReservation(suivante);
+            setCodeEnAttente(false);
+            if (suivante.codeRetrait == null) setErreur(t.retrait.indisponible);
+          }
+          return;
+        }
+        const tks = await garantirTickets(reservationId, nombrePlaces);
         if (!vivant) return;
         setReservation(resa);
         setTickets(tks);
@@ -70,7 +94,14 @@ export default function TicketScreen({ route, navigation }: Props) {
     return () => {
       vivant = false;
     };
-  }, [reservationId, nombrePlaces]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reservationId, nombrePlaces, essai]);
+
+  function reessayer() {
+    setErreur(null);
+    setChargement(true);
+    setEssai((n) => n + 1);
+  }
 
   async function telecharger() {
     if (!reservation || tickets.length === 0) return;
@@ -116,9 +147,101 @@ export default function TicketScreen({ route, navigation }: Props) {
   const paiement = reservation?.paiement;
   const frais = paiement?.fraisService != null ? Number(paiement.fraisService) : 0;
   const totalPaye = paiement ? Number(paiement.montant) + frais : null;
-  // Pas d'appel dédié ici : le taux se déduit des montants déjà reçus (receipt figé).
-  const pourcentFraisAffiche =
-    paiement && Number(paiement.montant) > 0 ? Math.round((frais / Number(paiement.montant)) * 100) : 0;
+
+  // --- Compagnie non digitalisée : code de retrait, ni siège ni QR -----------
+  if (reservationAuGuichet(reservation)) {
+    const nbPlaces = reservation?.nombrePlaces ?? nombrePlaces;
+    const code = reservation?.codeRetrait ?? null;
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView contentContainerStyle={styles.liste} showsVerticalScrollIndicator={false}>
+          {reservation?.paiement?.statut === 'paye' && <BadgePaye texte={t.ticket.paiementConfirme} />}
+          <FadeIn delai={80}>
+            <View style={styles.billet}>
+              <View style={styles.bandeau}>
+                <LogoCompagnie compagnie={compagnieObj} taille={40} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.compagnie} numberOfLines={1}>
+                    {compagnie}
+                  </Text>
+                  <Text style={styles.sousBandeau}>{t.retrait.billetEnGare}</Text>
+                </View>
+                <View style={styles.marque}>
+                  <PinIcon size={18} />
+                  <Text style={styles.marqueTexte}>
+                    Y<Text style={{ color: COLORS.orange }}>è</Text>go
+                  </Text>
+                </View>
+              </View>
+
+              <View style={[styles.corps, styles.retraitCorps]}>
+                <Text style={styles.retraitTitre}>{t.retrait.titre}</Text>
+                {code ? (
+                  <CodeRetrait code={code} route={`${depart} → ${arrivee}`} quand={`${dateStr} · ${heureStr}`} />
+                ) : codeEnAttente ? (
+                  <View style={styles.retraitAttente}>
+                    <ActivityIndicator color={COLORS.orange} />
+                    <Text style={styles.retraitAttenteTexte}>{t.retrait.enPreparation}</Text>
+                  </View>
+                ) : (
+                  <Button titre={t.commun.reessayer} variante="secondaire" icone="refresh" onPress={reessayer} />
+                )}
+                <Text style={styles.retraitConsigne}>{t.retrait.consigne}</Text>
+                {reservation?.retireLe ? (
+                  <View style={[styles.badge, styles.retraitRetire]}>
+                    <Text style={[styles.badgeTexte, { color: COLORS.gray }]}>
+                      {t.retrait.retire(formatDateCourt(reservation.retireLe, locale))}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={styles.perfo}>
+                <View style={[styles.encoche, styles.encocheG]} />
+                <View style={styles.pointille} />
+                <View style={[styles.encoche, styles.encocheD]} />
+              </View>
+
+              <View style={styles.corps}>
+                <View style={styles.trajet}>
+                  <View style={styles.trajetCol}>
+                    <Text style={styles.trajetLabel}>{t.ticket.depart}</Text>
+                    <Text style={styles.ville} numberOfLines={1}>
+                      {depart}
+                    </Text>
+                    <Text style={styles.trajetMeta}>{heureStr}</Text>
+                  </View>
+                  <View style={styles.trajetMilieu}>
+                    <View style={styles.ligneVoyage} />
+                    <View style={styles.bulleBus}>
+                      <Ionicons name="bus" size={13} color={COLORS.white} />
+                    </View>
+                    <View style={styles.ligneVoyage} />
+                  </View>
+                  <View style={[styles.trajetCol, styles.trajetColDroite]}>
+                    <Text style={styles.trajetLabel}>{t.ticket.arrivee}</Text>
+                    <Text style={styles.ville} numberOfLines={1}>
+                      {arrivee}
+                    </Text>
+                    <Text style={styles.trajetMeta}>{dateStr}</Text>
+                  </View>
+                </View>
+                <View style={[styles.pied, styles.retraitPied]}>
+                  <Text style={styles.piedTexte}>{t.commun.nPlaces(nbPlaces)}</Text>
+                  <Text style={styles.piedTexte}>{t.paiement.ref(reservationId)}</Text>
+                  {totalPaye != null && (
+                    <Text style={[styles.piedTexte, styles.piedPrix]}>{formatPrix(totalPaye, locale)}</Text>
+                  )}
+                </View>
+              </View>
+            </View>
+          </FadeIn>
+          {erreur && <Text style={styles.erreur}>{erreur}</Text>}
+          <Button titre={t.ticket.retourAccueil} variante="fantome" onPress={() => navigation.popToTop()} />
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -130,16 +253,9 @@ export default function TicketScreen({ route, navigation }: Props) {
         ListHeaderComponent={
           <>
             <BadgePaye texte={t.ticket.paiementConfirme} />
+            {/* Choix produit : seul le total payé est affiché, sans détail des frais. */}
             {totalPaye != null && frais > 0 && (
               <View style={styles.recu}>
-                <View style={styles.recuLigne}>
-                  <Text style={styles.recuLabel}>{t.paiement.billets}</Text>
-                  <Text style={styles.recuValeur}>{formatPrix(Number(paiement!.montant), locale)}</Text>
-                </View>
-                <View style={styles.recuLigne}>
-                  <Text style={styles.recuLabel}>{t.paiement.fraisService(pourcentFraisAffiche)}</Text>
-                  <Text style={styles.recuValeur}>{formatPrix(frais, locale)}</Text>
-                </View>
                 <View style={[styles.recuLigne, styles.recuLigneTotal]}>
                   <Text style={styles.recuLabelTotal}>{t.paiement.total}</Text>
                   <Text style={styles.recuValeurTotal}>{formatPrix(totalPaye, locale)}</Text>
@@ -420,4 +536,18 @@ const styles = StyleSheet.create({
   piedPrix: { color: COLORS.dark, fontWeight: '800' },
 
   boutonTelecharger: { marginTop: 22, marginBottom: 10 },
+
+  retraitCorps: { alignItems: 'center', gap: 14, paddingTop: 22, paddingBottom: 22 },
+  retraitTitre: {
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    color: COLORS.gray,
+    fontWeight: '700',
+  },
+  retraitConsigne: { fontSize: 15, fontWeight: '700', color: COLORS.dark, textAlign: 'center', lineHeight: 21 },
+  retraitAttente: { alignItems: 'center', gap: 10, paddingVertical: 18 },
+  retraitAttenteTexte: { fontSize: 13, color: COLORS.gray, textAlign: 'center' },
+  retraitRetire: { alignSelf: 'center', backgroundColor: '#ECEFF1' },
+  retraitPied: { marginTop: 0 },
 });

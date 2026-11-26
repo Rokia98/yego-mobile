@@ -8,11 +8,18 @@
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.compagny.yego",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.compagny.yego",
-      "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
+      ],
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -60,10 +67,12 @@
         {
           "locationWhenInUsePermission": "Yègo utilise la position du téléphone pour partager celle du car avec les voyageurs pendant le trajet, du démarrage jusqu'à l'arrivée.",
           "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidForegroundServiceEnabled": false,
           "isIosBackgroundLocationEnabled": true
         }
-      ]
+      ],
+      "expo-font",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

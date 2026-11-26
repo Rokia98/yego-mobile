@@ -18,6 +18,8 @@ import { useLangue } from '../i18n';
 import type { Dictionnaire } from '../i18n/dictionnaires';
 import { vibrer } from '../haptics';
 import type { Remboursement, Reservation } from '../api/types';
+import CodeRetrait from '../components/CodeRetrait';
+import { reservationAuGuichet } from '../retrait';
 
 type Props = TabScreenProps<'MesTrajets'>;
 
@@ -85,9 +87,6 @@ function LigneRemboursement({
           {remb.statut === 'echoue' && remb.motifEchec ? ` · ${remb.motifEchec}` : ''}
         </Text>
       </View>
-      <Text style={styles.ligneNote} numberOfLines={1}>
-        {t.mesTrajets.fraisServiceNonRembourse}
-      </Text>
     </View>
   );
 }
@@ -210,11 +209,14 @@ export default function MesTrajetsScreen({ navigation }: Props) {
             // L'API refuse l'annulation (400) une fois le départ parti (en_route/arrive)
             // ou un ticket déjà scanné à l'embarquement — on épargne l'aller-retour
             // pour les cas détectables ici (le départ parti, ou simplement son heure passée).
+            const auGuichet = reservationAuGuichet(item);
             const peutAnnuler =
               item.statut === 'confirmee' &&
               item.depart?.statut !== 'en_route' &&
               item.depart?.statut !== 'arrive' &&
-              !estPasse;
+              !estPasse &&
+              // Billet papier déjà remis en gare : l'API refuse l'annulation (400).
+              !item.retireLe;
             return (
               <FadeIn delai={Math.min(index * 55, 300)}>
                 <Card style={styles.carte}>
@@ -244,6 +246,19 @@ export default function MesTrajetsScreen({ navigation }: Props) {
                       {trajet ? ` · ${formatPrix(prixTotal, locale)}` : ''}
                     </Text>
                   </View>
+
+                  {item.statut === 'confirmee' && paye && item.codeRetrait ? (
+                    <CodeRetrait
+                      code={item.codeRetrait}
+                      route={route(item)}
+                      quand={
+                        item.depart
+                          ? `${formatDate(item.depart.dateDepart, locale)}${trajet ? ` · ${formatHeure(trajet.heureDepart, locale)}` : ''}`
+                          : ''
+                      }
+                      taille="compact"
+                    />
+                  ) : null}
 
                   {item.statut === 'annulee' && <LigneRemboursement reservationId={item.id} t={t} />}
 
@@ -281,9 +296,9 @@ export default function MesTrajetsScreen({ navigation }: Props) {
                           }
                           style={styles.actionPrimaire}
                         >
-                          <Ionicons name="qr-code-outline" size={15} color={COLORS.white} />
+                          <Ionicons name={auGuichet ? 'storefront-outline' : 'qr-code-outline'} size={15} color={COLORS.white} />
                           <Text style={styles.actionPrimaireTexte} numberOfLines={1}>
-                            {t.mesTrajets.voirLeTicket}
+                            {auGuichet ? t.retrait.voirLeCode : t.mesTrajets.voirLeTicket}
                           </Text>
                         </PressableScale>
                       )}

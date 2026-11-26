@@ -287,6 +287,13 @@ export default function ConduiteScreen() {
               />
             )}
 
+            {gps && !jetonInvalide && (
+              <View style={styles.astuce}>
+                <Ionicons name="phone-portrait-outline" size={15} color={COLORS.gray} />
+                <Text style={styles.astuceTexte}>{t.conduite.ecranAllume}</Text>
+              </View>
+            )}
+
             <View style={styles.chiffres}>
               <Chiffre valeur={String(stats?.envoyes ?? 0)} libelle={t.conduite.envoyees} />
               <Chiffre valeur={derniere?.precision != null ? `${derniere.precision} m` : '–'} libelle={t.conduite.precision} />
@@ -425,6 +432,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   statutTexte: { fontSize: 13, fontWeight: '700', flex: 1 },
+  astuce: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  astuceTexte: { fontSize: 12, color: COLORS.gray, flex: 1, lineHeight: 17 },
   chiffres: { flexDirection: 'row', gap: 8, marginTop: 4 },
   chiffre: { flex: 1, backgroundColor: COLORS.background, borderRadius: RADIUS.md, padding: 10, gap: 2 },
   chiffreValeur: { fontSize: 17, fontWeight: '800', color: COLORS.dark },

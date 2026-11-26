@@ -4,12 +4,12 @@ import {
   Text,
   StyleSheet,
   Animated,
-  ScrollView,
   TouchableOpacity,
   useWindowDimensions,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Logo from '../components/Logo';
 import Button from '../components/Button';
@@ -44,7 +44,7 @@ export default function OnboardingScreen() {
   }));
   const [index, setIndex] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const dernier = index === SLIDES.length - 1;
 

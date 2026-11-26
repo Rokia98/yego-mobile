@@ -16,6 +16,7 @@ import { extraireMessage } from '../api/erreurs';
 import { formatDate, formatHeure } from '../format';
 import { useLangue } from '../i18n';
 import type { Reservation } from '../api/types';
+import { formatCodeRetrait, reservationAuGuichet } from '../retrait';
 
 type Props = TabScreenProps<'Tickets'>;
 
@@ -34,7 +35,13 @@ export default function TicketsScreen({ navigation }: Props) {
     setErreur(null);
     try {
       const [liste, resolveur] = await Promise.all([mesReservations(0, 50), tableVilles()]);
-      setAvecTickets(liste.filter((r) => (r.tickets?.length ?? 0) > 0));
+      // Compagnie non digitalisée : des lignes Ticket existent côté serveur
+      // (remboursement, statistiques) mais le voyageur n'a qu'un code de retrait.
+      setAvecTickets(
+        liste.filter((r) =>
+          reservationAuGuichet(r) ? r.codeRetrait != null && r.statut === 'confirmee' : (r.tickets?.length ?? 0) > 0,
+        ),
+      );
       setNomVille(() => resolveur);
     } catch (e) {
       setErreur(extraireMessage(e));
@@ -87,6 +94,7 @@ export default function TicketsScreen({ navigation }: Props) {
           renderItem={({ item, index }) => {
             const trajet = item.depart?.trajet;
             const premier = item.tickets?.[0];
+            const code = reservationAuGuichet(item) ? item.codeRetrait : null;
             return (
               <FadeIn delai={Math.min(index * 60, 300)}>
                 <PressableScale
@@ -107,15 +115,22 @@ export default function TicketsScreen({ navigation }: Props) {
                         </Text>
                       )}
                       <View style={styles.pastilleNb}>
-                        <Ionicons name="ticket" size={13} color={COLORS.orange} />
+                        <Ionicons name={code ? 'storefront' : 'ticket'} size={13} color={COLORS.orange} />
                         <Text style={styles.pastilleNbTexte}>
-                          {t.commun.nBillets(item.tickets?.length ?? 0)}
+                          {code ? t.retrait.billetEnGare : t.commun.nBillets(item.tickets?.length ?? 0)}
                         </Text>
                       </View>
                     </View>
                     <View style={styles.billetSep} />
-                    <View style={styles.qr}>
-                      {premier ? (
+                    <View style={[styles.qr, code ? styles.qrCode : null]}>
+                      {code ? (
+                        <>
+                          <Text style={styles.codeLibelle}>{t.retrait.codeCourt}</Text>
+                          <Text style={styles.code} numberOfLines={1} adjustsFontSizeToFit>
+                            {formatCodeRetrait(code)}
+                          </Text>
+                        </>
+                      ) : premier ? (
                         <QRCode value={premier.codeQr} size={64} color={COLORS.dark} backgroundColor={COLORS.white} />
                       ) : null}
                     </View>
@@ -161,5 +176,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 14,
   },
   qr: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  qrCode: { width: 92, gap: 2 },
+  codeLibelle: { fontSize: 9, textTransform: 'uppercase', letterSpacing: 0.6, color: COLORS.grayClair },
+  code: { fontSize: 18, fontWeight: '900', color: COLORS.dark, letterSpacing: 1 },
   erreur: { color: COLORS.danger, fontSize: 13, textAlign: 'center', padding: 12 },
 });

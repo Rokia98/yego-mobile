@@ -1,9 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { WebView as WebViewBrut, type WebViewMessageEvent } from 'react-native-webview';
+import type { WebViewProps } from 'react-native-webview/lib/WebView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme';
 import { fondDeCarte } from '../maps';
+
+// react-native-webview 14 type son export générique sans `ref` (alors que le
+// composant natif la transmet) : on rétablit la seule méthode utilisée ici.
+type PoigneeWebView = { injectJavaScript: (js: string) => void };
+const WebView = WebViewBrut as unknown as React.ComponentType<
+  WebViewProps & React.RefAttributes<PoigneeWebView>
+>;
 
 export type Coord = { latitude: number; longitude: number };
 
@@ -53,7 +61,7 @@ export default function CarteVehicule({
   trace,
   paddingBas = 240,
 }: Props) {
-  const ref = useRef<WebView>(null);
+  const ref = useRef<PoigneeWebView>(null);
   const [prete, setPrete] = useState(false);
   const insets = useSafeAreaInsets();
   const html = useMemo(() => pageCarte(), []);
@@ -90,7 +98,7 @@ export default function CarteVehicule({
         onMessage={surMessage}
         // La page est entièrement locale : on n'autorise aucune navigation
         // (un lien d'attribution touché ne doit pas remplacer la carte).
-        onShouldStartLoadWithRequest={(r) => r.url === 'about:blank' || r.url.startsWith('data:')}
+        onShouldStartLoadWithRequest={(r: { url: string }) => r.url === 'about:blank' || r.url.startsWith('data:')}
         setSupportMultipleWindows={false}
         javaScriptEnabled
         domStorageEnabled={false}

@@ -236,7 +236,7 @@ export const fr = {
     voirLeTrajet: 'Voir le trajet',
     confirmerAnnulationTitre: 'Annuler cette réservation ?',
     confirmerAnnulationTexte:
-      'Frais retenus selon le délai avant le départ : ≥ 3 j : 10 % · 1–2 j : 25 % · jour J : 50 % · départ passé : aucun remboursement. Le barème s’applique sur le prix des billets seul : les frais de service (achat en ligne) ne sont jamais remboursés.',
+      'Frais retenus selon le délai avant le départ : ≥ 3 j : 10 % · 1–2 j : 25 % · jour J : 50 % · départ passé : aucun remboursement.',
     fraisServiceNonRembourse: 'Frais de service non remboursables',
     annulationEnregistreeTitre: 'Annulation enregistrée',
     annulationEnregistreeTexte: (montant: string, frais: string) =>
@@ -254,6 +254,26 @@ export const fr = {
     nTrajetsAvecBillet: (n: number) => `${n} trajet${n > 1 ? 's' : ''} avec billet`,
   },
 
+  retrait: {
+    titre: 'Votre code de retrait',
+    consigne: 'Présentez ce code à la gare pour récupérer votre billet',
+    copier: 'Copier',
+    copie: 'Copié',
+    partager: 'Partager',
+    partageMessage: (code: string, route: string, quand: string) =>
+      `Yègo · ${route} · ${quand}
+Code de retrait : ${code}
+Présentez ce code à la gare pour récupérer votre billet.`,
+    enPreparation: 'Votre paiement est confirmé. Le code de retrait est en cours de création…',
+    indisponible: "Le code de retrait n'est pas encore disponible. Réessayez dans un instant.",
+    retire: (quand: string) => `Billet retiré le ${quand}`,
+    voirLeCode: 'Voir le code de retrait',
+    codeCourt: 'Code de retrait',
+    billetEnGare: 'Billet à retirer en gare',
+    sansSiegeTitre: 'Billet papier remis en gare',
+    sansSiegeTexte: (n: number) =>
+      `Cette compagnie ne propose pas de choix de siège. Après le paiement, vous recevrez un code de retrait à présenter au guichet pour récupérer ${n > 1 ? 'vos billets' : 'votre billet'}.`,
+  },
   tabs: {
     accueil: 'Accueil',
     mesTrajets: 'Mes Trajets',
@@ -268,7 +288,8 @@ export const fr = {
     titre: 'Conduite',
     sousTitreLibre: 'Partagez la position du car pendant le trajet',
     sousTitreActif: 'Trajet en cours',
-    intro: "Choisissez le départ que vous conduisez puis touchez « Démarrer ». Le téléphone envoie sa position jusqu'à l'arrivée, même écran éteint.",
+    intro: "Choisissez le départ que vous conduisez puis touchez « Démarrer ». Gardez Yègo ouverte sur cet écran pendant le trajet : le téléphone envoie sa position jusqu'à l'arrivée et l'écran reste allumé.",
+    ecranAllume: "Gardez Yègo ouverte : l'écran reste allumé pour continuer à envoyer la position.",
     demarrer: 'Démarrer',
     dejaEnRoute: 'En route',
     planifie: 'Pas encore parti',
@@ -276,7 +297,7 @@ export const fr = {
     confirmerTexte: (route: string) => `${route}\n\nLes voyageurs seront prévenus que le car est parti et pourront le suivre en direct.`,
     divulgationTitre: 'Partage de la position',
     divulgationTexte:
-      "Yègo collecte la position de ce téléphone pour permettre aux voyageurs de suivre le car en temps réel, y compris lorsque l'application est fermée ou n'est pas utilisée. La collecte commence au démarrage du départ et s'arrête à l'arrivée.\n\nÀ l'écran suivant, choisissez « Pendant l'utilisation de l'appli ».",
+      "Yègo collecte la position de ce téléphone pour permettre aux voyageurs de suivre le car en temps réel, pendant que l'application est ouverte. La collecte commence au démarrage du départ et s'arrête à l'arrivée.\n\nÀ l'écran suivant, choisissez « Pendant l'utilisation de l'appli ».",
     continuer: 'Continuer',
     permissionRefuseeTitre: 'Position non autorisée',
     permissionRefuseeTexte: "Sans accès à la position, le car ne peut pas être suivi. Autorisez la position pour Yègo dans les réglages.",
@@ -365,6 +386,12 @@ export const fr = {
     deconnexionTitre: 'Se déconnecter ?',
     deconnexionTexte: 'Vous devrez ressaisir votre téléphone et mot de passe.',
     version: (v: string) => `Yègo · version ${v}`,
+    supprimerCompte: 'Supprimer mon compte',
+    supprimerCompteTitre: 'Supprimer votre compte ?',
+    supprimerCompteTexte:
+      "Votre compte, votre profil et vos notifications seront supprimés définitivement. Cette action est irréversible.\n\nAnnulez d'abord les réservations à venir pour être remboursé : elles ne pourront plus être gérées depuis l'application.",
+    supprimerDefinitivement: 'Supprimer',
+    suppressionEnCours: 'Suppression…',
   },
 
   modifierProfil: {
@@ -682,7 +709,7 @@ export const en: Dictionnaire = {
     voirLeTrajet: 'View trip',
     confirmerAnnulationTitre: 'Cancel this booking?',
     confirmerAnnulationTexte:
-      'Fees withheld based on time before departure: ≥ 3 d: 10% · 1–2 d: 25% · same day: 50% · past departure: no refund. The schedule applies to the ticket price only: the service fee (online purchase) is never refunded.',
+      'Fees withheld based on time before departure: ≥ 3 d: 10% · 1–2 d: 25% · same day: 50% · past departure: no refund.',
     fraisServiceNonRembourse: 'Service fee not refundable',
     annulationEnregistreeTitre: 'Cancellation recorded',
     annulationEnregistreeTexte: (montant: string, frais: string) =>
@@ -700,6 +727,26 @@ export const en: Dictionnaire = {
     nTrajetsAvecBillet: (n: number) => `${n} trip${n > 1 ? 's' : ''} with a ticket`,
   },
 
+  retrait: {
+    titre: 'Your pick-up code',
+    consigne: 'Show this code at the station to collect your ticket',
+    copier: 'Copy',
+    copie: 'Copied',
+    partager: 'Share',
+    partageMessage: (code: string, route: string, quand: string) =>
+      `Yègo · ${route} · ${quand}
+Pick-up code: ${code}
+Show this code at the station to collect your ticket.`,
+    enPreparation: 'Your payment is confirmed. Your pick-up code is being created…',
+    indisponible: 'The pick-up code is not available yet. Try again in a moment.',
+    retire: (quand: string) => `Ticket collected on ${quand}`,
+    voirLeCode: 'View pick-up code',
+    codeCourt: 'Pick-up code',
+    billetEnGare: 'Ticket collected at the station',
+    sansSiegeTitre: 'Paper ticket handed out at the station',
+    sansSiegeTexte: (n: number) =>
+      `This company does not offer seat selection. After payment you will get a pick-up code to show at the counter to collect ${n > 1 ? 'your tickets' : 'your ticket'}.`,
+  },
   tabs: {
     accueil: 'Home',
     mesTrajets: 'My Trips',
@@ -714,7 +761,8 @@ export const en: Dictionnaire = {
     titre: 'Driving',
     sousTitreLibre: "Share the bus position during the trip",
     sousTitreActif: 'Trip in progress',
-    intro: 'Pick the departure you are driving, then tap “Start”. The phone sends its position until arrival, even with the screen off.',
+    intro: 'Pick the departure you are driving, then tap “Start”. Keep Yègo open on this screen during the trip: the phone sends its position until arrival and the screen stays on.',
+    ecranAllume: 'Keep Yègo open: the screen stays on so the position keeps being sent.',
     demarrer: 'Start',
     dejaEnRoute: 'On the way',
     planifie: 'Not departed yet',
@@ -722,7 +770,7 @@ export const en: Dictionnaire = {
     confirmerTexte: (route: string) => `${route}\n\nTravellers will be told the bus has left and can follow it live.`,
     divulgationTitre: 'Location sharing',
     divulgationTexte:
-      'Yègo collects this phone’s location so travellers can follow the bus in real time, even when the app is closed or not in use. Collection starts when the departure starts and stops on arrival.\n\nOn the next screen, choose “While using the app”.',
+      'Yègo collects this phone’s location so travellers can follow the bus in real time, while the app is open. Collection starts when the departure starts and stops on arrival.\n\nOn the next screen, choose “While using the app”.',
     continuer: 'Continue',
     permissionRefuseeTitre: 'Location not allowed',
     permissionRefuseeTexte: 'Without location access the bus cannot be tracked. Allow location for Yègo in the settings.',
@@ -811,6 +859,12 @@ export const en: Dictionnaire = {
     deconnexionTitre: 'Log out?',
     deconnexionTexte: "You'll need to re-enter your phone number and password.",
     version: (v: string) => `Yègo · version ${v}`,
+    supprimerCompte: 'Delete my account',
+    supprimerCompteTitre: 'Delete your account?',
+    supprimerCompteTexte:
+      'Your account, profile and notifications will be permanently deleted. This cannot be undone.\n\nCancel any upcoming bookings first to get a refund: they can no longer be managed from the app.',
+    supprimerDefinitivement: 'Delete',
+    suppressionEnCours: 'Deleting…',
   },
 
   modifierProfil: {

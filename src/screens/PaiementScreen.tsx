@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
@@ -79,7 +80,7 @@ export default function PaiementScreen({ route, navigation }: Props) {
   const [pourcentFrais, setPourcentFrais] = useState<number | null>(null);
   const [paiementActuel, setPaiementActuel] = useState<Paiement | null>(null);
   const signal = useRef({ annule: false });
-  const defilement = useRef<ScrollView>(null);
+  const defilement = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
   // Hauteur de l'en-tête natif (barre de statut comprise) : le clavier se mesure
   // depuis le bas de l'écran, pas depuis le haut de cet écran.
@@ -340,20 +341,8 @@ export default function PaiementScreen({ route, navigation }: Props) {
         >
           <Card style={styles.recap} ombre>
             <Text style={styles.recapLabel}>{t.paiement.montantAPayer}</Text>
-            {frais > 0 && (
-              <View style={styles.recapDetail}>
-                <View style={styles.recapLigne}>
-                  <Text style={styles.recapLigneLabel}>{t.paiement.billets}</Text>
-                  <Text style={styles.recapLigneValeur}>{formatPrix(billets, locale)}</Text>
-                </View>
-                <View style={styles.recapLigne}>
-                  <Text style={styles.recapLigneLabel}>
-                    {t.paiement.fraisService(pourcentFrais ?? 0)}
-                  </Text>
-                  <Text style={styles.recapLigneValeur}>{formatPrix(frais, locale)}</Text>
-                </View>
-              </View>
-            )}
+            {/* Choix produit : seul le total (billets + frais de service) est
+                affiché, sans détail des frais. */}
             <Text style={styles.recapMontant}>{formatPrix(totalAPayer, locale)}</Text>
             <View style={styles.recapMeta}>
               <View style={styles.recapChip}>

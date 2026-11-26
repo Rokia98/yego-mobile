@@ -1,18 +1,19 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as TaskManager from 'expo-task-manager';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '../api/client';
 import { API_BASE_URL } from '../config';
 
 // Mode « Conduite » (app agent) : le téléphone du chauffeur démarre le départ,
-// puis envoie sa position GPS à l'API jusqu'à l'arrivée — y compris écran
-// éteint ou app en arrière-plan. Android : service de premier plan (type
-// location, notification permanente) lancé depuis l'app ouverte, qui ne
-// demande QUE l'autorisation « pendant l'utilisation » — pas de position en
-// arrière-plan (ACCESS_BACKGROUND_LOCATION bloquée dans app.json), donc pas de
-// déclaration spéciale sur Google Play. iOS : mode d'arrière-plan « location »
-// avec l'indicateur bleu.
+// puis envoie sa position GPS à l'API jusqu'à l'arrivée.
+// Android : suivi pendant que l'app est ouverte uniquement (watchPositionAsync),
+// écran maintenu allumé — ni position en arrière-plan ni service de premier
+// plan (ACCESS_BACKGROUND_LOCATION et FOREGROUND_SERVICE_LOCATION bloquées
+// dans app.json), donc aucune déclaration spéciale sur Google Play.
+// iOS : mode d'arrière-plan « location » avec l'indicateur bleu.
 //
 // Authentification : POST /departs/:id/demarrer (JWT agent, DEPART_OPERER)
 // renvoie un « jeton de suivi » (24 h) propre au départ ; les positions et
@@ -140,7 +141,7 @@ async function arretDefinitif() {
 // 401 : jeton expiré ou invalide, mais le trajet continue. On arrête le GPS en
 // gardant la file ; « Reprendre » (POST /suivi-token) la renverra.
 async function jetonRefuse(c: ConduiteActive) {
-  await Location.stopLocationUpdatesAsync(TACHE_GPS).catch(() => {});
+  await arreterGps();
   await enregistrerConduite({ ...c, jetonInvalide: true }).catch(() => {});
   majStats({ enAttente: file.length, erreur: 'jeton' });
 }
@@ -207,18 +208,23 @@ async function vider(c: ConduiteActive) {
 
 // La tâche doit être définie au chargement du bundle (y compris quand Android
 // relance l'app en arrière-plan) : ce module est importé depuis App.tsx.
-TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TACHE_GPS, async ({ data, error }) => {
-  if (error || !data?.locations?.length) return;
+async function recevoir(locations: Location.LocationObject[]) {
+  if (!locations.length) return;
   const c = await conduiteEnCours();
   if (!c || c.jetonInvalide) {
-    await Location.stopLocationUpdatesAsync(TACHE_GPS).catch(() => {});
+    await arreterGps();
     if (c) majStats({ erreur: 'jeton' });
     return;
   }
-  const points = data.locations.map(versPoint);
+  const points = locations.map(versPoint);
   file = [...file, ...points].slice(-FILE_MAX);
   majStats({ derniere: points[points.length - 1], enAttente: file.length });
   await vider(c);
+}
+
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TACHE_GPS, async ({ data, error }) => {
+  if (error || !data?.locations?.length) return;
+  await recevoir(data.locations);
 });
 
 // --- Démarrer / reprendre / arriver -------------------------------------------
@@ -236,7 +242,35 @@ export async function permissionAccordee(): Promise<boolean> {
   return perm?.status === 'granted';
 }
 
+// Android : abonnement actif tant que l'app tourne (pas de service de premier plan).
+const ANDROID = Platform.OS === 'android';
+const TAG_ECRAN = 'yego-conduite';
+let abonnement: Location.LocationSubscription | null = null;
+
+async function arreterGps() {
+  if (ANDROID) {
+    abonnement?.remove();
+    abonnement = null;
+    deactivateKeepAwake(TAG_ECRAN).catch(() => {});
+    return;
+  }
+  await Location.stopLocationUpdatesAsync(TACHE_GPS).catch(() => {});
+}
+
 async function lancerSuiviGps(notif: { titre: string; texte: string }) {
+  if (ANDROID) {
+    if (abonnement) return;
+    // L'écran ne doit pas se mettre en veille : sans service de premier plan,
+    // Android suspend la collecte quand l'app n'est plus affichée.
+    await activateKeepAwakeAsync(TAG_ECRAN).catch(() => {});
+    abonnement = await Location.watchPositionAsync(
+      { accuracy: Location.Accuracy.High, timeInterval: INTERVALLE_MS, distanceInterval: 0 },
+      (l) => {
+        recevoir([l]).catch(() => {});
+      },
+    );
+    return;
+  }
   if (await Location.hasStartedLocationUpdatesAsync(TACHE_GPS).catch(() => false)) return;
   await Location.startLocationUpdatesAsync(TACHE_GPS, {
     accuracy: Location.Accuracy.High,
@@ -245,13 +279,8 @@ async function lancerSuiviGps(notif: { titre: string; texte: string }) {
     activityType: Location.ActivityType.AutomotiveNavigation,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
-    foregroundService: {
-      notificationTitle: notif.titre,
-      notificationBody: notif.texte,
-      notificationColor: '#E67E22',
-      killServiceOnDestroy: false,
-    },
   });
+  void notif; // notification de service : Android seulement, plus utilisée
 }
 
 export async function demarrerConduite(
@@ -318,11 +347,12 @@ export async function reprendreConduite(notif: { titre: string; texte: string })
 }
 
 export async function gpsActif(): Promise<boolean> {
+  if (ANDROID) return abonnement != null;
   return Location.hasStartedLocationUpdatesAsync(TACHE_GPS).catch(() => false);
 }
 
 async function arreterLocalement() {
-  await Location.stopLocationUpdatesAsync(TACHE_GPS).catch(() => {});
+  await arreterGps();
   await effacerConduite();
   file = [];
 }
